@@ -101,6 +101,9 @@ class App {
   }
 
   animate() {
+    this.cube.mesh.rotation.y += 0.01;
+    this.cube.mesh.rotation.x += 0.01;
+    this.cube.mesh.rotation.z += 0.01;
     this.renderer.render(this.scene, this.camera);
     requestAnimationFrame(this.animate);
   }
