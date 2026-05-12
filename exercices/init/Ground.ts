@@ -1,17 +1,17 @@
-import { Mesh, MeshStandardMaterial, PlaneGeometry } from "three";
+import {MathUtils, Mesh, MeshStandardMaterial, PlaneGeometry} from "three";
 
 export class Ground {
   mesh: Mesh;
   gui!: dat.GUI;
   material!: MeshStandardMaterial;
 
-  constructor(gui?: dat.GUI) {
-    const geometry = new PlaneGeometry(3, 3);
+  constructor(gui?: dat.GUI, color: number = 0xff0000, width: number = 7, height: number = 3) {
+    const geometry = new PlaneGeometry(width, height);
     this.material = new MeshStandardMaterial({
-      color: 0xff0000,
+      color
     });
     this.mesh = new Mesh(geometry, this.material);
-    this.mesh.rotation.x = -Math.PI / 2;
+    this.mesh.position.set(0, 2, -4);
     this.mesh.receiveShadow = true;
 
     if (import.meta.env.VITE_ENVIRONMENT == "development" && gui) {

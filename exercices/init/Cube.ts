@@ -6,7 +6,7 @@ export class Cube {
     gui!: dat.GUI;
 
     constructor(gui?: dat.GUI) {
-        const geometry = new BoxGeometry(1, 1, 1);
+        const geometry = new BoxGeometry(0.5, 0.5, 0.5);
         const material = new MeshStandardMaterial({
             color: 0x39df2d,
             metalness: 0.7,

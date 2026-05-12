@@ -6,7 +6,7 @@ import {
   CameraHelper,
   DirectionalLight,
   DirectionalLightHelper,
-  GridHelper,
+  GridHelper, MathUtils,
   PCFShadowMap,
   PCFSoftShadowMap,
   PerspectiveCamera,
@@ -69,11 +69,11 @@ class App {
 
   initHelpers() {
     const cameraHelper = new CameraHelper(this.camera);
-    this.scene.add(cameraHelper);
+    //this.scene.add(cameraHelper);
     const gridHelper = new GridHelper(10, 10);
-    this.scene.add(gridHelper);
+    //this.scene.add(gridHelper);
     const axesHelper = new AxesHelper(3);
-    this.scene.add(axesHelper);
+    //this.scene.add(axesHelper);
   }
 
   initLights() {
@@ -90,10 +90,26 @@ class App {
   }
 
   initObjects() {
-    this.cube = new Cube(this.gui);
-    this.scene.add(this.cube.mesh);
-    this.ground = new Ground(this.gui);
+    const cube1 = new Cube(this.gui);
+    cube1.mesh.position.set(0, 0.25, 0);
+    this.scene.add(cube1.mesh);
+
+    const cube2 = new Cube(this.gui);
+    cube2.mesh.position.set(2, 0.25, -2);
+    this.scene.add(cube2.mesh);
+
+    const cube3 = new Cube(this.gui);
+    cube3.mesh.position.set(-3, 0.25, 1);
+    this.scene.add(cube3.mesh);
+
+    this.ground = new Ground(this.gui, 0xff0000, 7, 3);
+    this.ground.mesh.position.set(0, 2, -4);
     this.scene.add(this.ground.mesh);
+
+    const floor = new Ground(this.gui, 0x000000, 20, 20);
+    floor.mesh.rotation.x = MathUtils.degToRad(-90);
+    floor.mesh.position.set(0, 0, 0);
+    this.scene.add(floor.mesh);
   }
 
   initGUI() {
@@ -101,9 +117,7 @@ class App {
   }
 
   animate() {
-    this.cube.mesh.rotation.y += 0.01;
-    this.cube.mesh.rotation.x += 0.01;
-    this.cube.mesh.rotation.z += 0.01;
+
     this.renderer.render(this.scene, this.camera);
     requestAnimationFrame(this.animate);
   }
