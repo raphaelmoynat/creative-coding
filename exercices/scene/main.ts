@@ -8,22 +8,17 @@ import {
   GridHelper,
   PCFShadowMap,
   PerspectiveCamera,
-  Scene,
-  WebGLRenderer,
   Raycaster,
+  Scene,
   Vector2,
+  WebGLRenderer,
 } from "three";
 import * as dat from "dat.gui";
 import { Ground } from "./Ground";
-import { Cylinder } from "./Cylinder";
-import { Projection } from "./Projection";
-
-const cylinderPositions = [
-  { x: 1, z: 1 },
-  { x: -2, z: 0.5 },
-  { x: -0.7, z: 0.5 },
-  { x: 2, z: 1 },
-];
+import { OrbitControls } from "three/examples/jsm/Addons.js";
+import gsap from "gsap";
+import { ThreePerf } from "three-perf";
+import { Rhino } from "./Rhino.ts";
 
 class App {
   canvas: HTMLCanvasElement;
@@ -31,12 +26,15 @@ class App {
   camera!: PerspectiveCamera;
   scene!: Scene;
   ground!: Ground;
-  projection!: Projection;
   gui!: dat.GUI;
-  raycaster!: Raycaster;
+  controls!: OrbitControls;
   mouse!: Vector2;
+  raycaster!: Raycaster;
+  perf!: ThreePerf;
+  rhino!: Rhino;
 
   constructor(canvas: HTMLCanvasElement) {
+    this.onResize = this.onResize.bind(this);
     this.animate = this.animate.bind(this);
     this.canvas = canvas;
     this.initRenderer();
@@ -48,8 +46,14 @@ class App {
     }
     this.initLights();
     this.initObjects();
-    this.initClick();
+    this.selectObjects();
     this.animate();
+
+    window.addEventListener("resize", this.onResize);
+    // Retirer le zoom
+    this.renderer.domElement.addEventListener("wheel", (e) => {
+      e.preventDefault();
+    });
   }
 
   initRenderer() {
@@ -66,12 +70,16 @@ class App {
 
   initCamera() {
     this.camera = new PerspectiveCamera(
-      40,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      200,
+        40,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        200,
     );
     this.camera.position.set(0, 2, 7);
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.minAzimuthAngle = 0;
+    this.controls.maxAzimuthAngle = 0;
+    this.controls.enableZoom = false;
   }
 
   initScene() {
@@ -85,6 +93,13 @@ class App {
     this.scene.add(gridHelper);
     const axesHelper = new AxesHelper(3);
     this.scene.add(axesHelper);
+
+    this.perf = new ThreePerf({
+      anchorX: "left",
+      anchorY: "bottom",
+      domElement: document.body,
+      renderer: this.renderer,
+    });
   }
 
   initLights() {
@@ -92,48 +107,52 @@ class App {
     const ambient = new AmbientLight(0xffffff, 1);
     this.scene.add(ambient);
     const dirLight = new DirectionalLight(0xffffff, 3);
-    dirLight.position.set(0, 5, -5);
+    dirLight.position.set(5, 5, 5);
     dirLight.castShadow = true;
     this.scene.add(dirLight);
   }
 
   initObjects() {
-    cylinderPositions.forEach(({ x, z }) => {
-      const cylinder = new Cylinder(x, z, this.gui);
-      this.scene.add(cylinder.mesh);
-    });
-    this.projection = new Projection(this.gui);
-    this.scene.add(this.projection.mesh);
+    // this.scene.add(this.cube.mesh);
     this.ground = new Ground(this.gui);
     this.scene.add(this.ground.mesh);
+    this.rhino = new Rhino();
+    this.scene.add(this.rhino.mesh);
+  }
+
+  selectObjects() {
+    let rotation = 0;
+    this.mouse = new Vector2();
+    window.addEventListener("click", (event) => {
+      this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      this.raycaster = new Raycaster();
+      this.raycaster.setFromCamera(this.mouse, this.camera);
+      const intersects = this.raycaster.intersectObjects([this.rhino.mesh], true);
+      if (intersects.length > 0) {
+        rotation += Math.PI / 2;
+        gsap.to(this.rhino.mesh.rotation, { duration: 1, y: rotation });
+      }
+    });
   }
 
   initGUI() {
     this.gui = new dat.GUI();
   }
 
-  initClick() {
-    this.mouse = new Vector2(0, 0);
-    this.raycaster = new Raycaster();
-
-    window.addEventListener("click", (event) => {
-      this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-      this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
-
-      this.raycaster.setFromCamera(this.mouse, this.camera);
-      const intersects = this.raycaster.intersectObjects([this.projection.mesh]);
-
-      if (intersects.length > 0) {
-        this.projection.nextTexture();
-      }
-    });
+  animate() {
+    if (this.perf) this.perf.begin();
+    this.renderer.render(this.scene, this.camera);
+    this.controls.update();
+    /* objects animation */
+    requestAnimationFrame(this.animate);
+    if (this.perf) this.perf.end();
   }
 
-
-
-  animate() {
-    this.renderer.render(this.scene, this.camera);
-    requestAnimationFrame(this.animate);
+  onResize() {
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
   }
 }
 
