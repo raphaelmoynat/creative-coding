@@ -10,6 +10,8 @@ import {
   PerspectiveCamera,
   Scene,
   WebGLRenderer,
+  Raycaster,
+  Vector2,
 } from "three";
 import * as dat from "dat.gui";
 import { Ground } from "./Ground";
@@ -31,6 +33,8 @@ class App {
   ground!: Ground;
   projection!: Projection;
   gui!: dat.GUI;
+  raycaster!: Raycaster;
+  mouse!: Vector2;
 
   constructor(canvas: HTMLCanvasElement) {
     this.animate = this.animate.bind(this);
@@ -44,6 +48,7 @@ class App {
     }
     this.initLights();
     this.initObjects();
+    this.initClick();
     this.animate();
   }
 
@@ -106,6 +111,25 @@ class App {
   initGUI() {
     this.gui = new dat.GUI();
   }
+
+  initClick() {
+    this.mouse = new Vector2(0, 0);
+    this.raycaster = new Raycaster();
+
+    window.addEventListener("click", (event) => {
+      this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      this.raycaster.setFromCamera(this.mouse, this.camera);
+      const intersects = this.raycaster.intersectObjects([this.projection.mesh]);
+
+      if (intersects.length > 0) {
+        this.projection.nextTexture();
+      }
+    });
+  }
+
+
 
   animate() {
     this.renderer.render(this.scene, this.camera);

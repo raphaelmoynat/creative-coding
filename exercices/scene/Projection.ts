@@ -1,14 +1,21 @@
 import {
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
   PlaneGeometry,
   TextureLoader,
 } from "three";
 
+const TEXTURES = [
+  "./textures/scene-1.jpg",
+  "./textures/scene-2.jpg",
+  "./textures/scene-3.jpg",
+  "./textures/scene-4.jpg",
+];
+
 export class Projection {
   mesh: Mesh;
-  gui!: dat.GUI;
+  private currentIndex = 0;
+  private loader = new TextureLoader();
 
   constructor(gui?: dat.GUI) {
     const height = 2;
@@ -17,23 +24,18 @@ export class Projection {
     this.mesh = new Mesh(geometry, material);
     this.mesh.position.y = height / 2;
     this.mesh.position.z = -2;
-    this.mesh.castShadow = true;
 
-    this.initTexture();
-
-    if (import.meta.env.VITE_ENVIRONMENT == "development" && gui) {
-      this.gui = gui;
-      this.initGUI();
-    }
+    this.loadTexture(TEXTURES[0]);
   }
 
-  initTexture() {
-    const loader = new TextureLoader();
-    const texture = loader.load("./textures/scene-1.jpg");
-    (this.mesh.material as MeshStandardMaterial).map = texture;
+  private loadTexture(path: string) {
+    const texture = this.loader.load(path);
+    (this.mesh.material as MeshBasicMaterial).map = texture;
+    (this.mesh.material as MeshBasicMaterial).needsUpdate = true;
   }
 
-  initGUI() {
-    // this.gui.add(this.mesh.sca, "y").min(0).max(5).step(1);
+  nextTexture() {
+    this.currentIndex = (this.currentIndex + 1) % TEXTURES.length;
+    this.loadTexture(TEXTURES[this.currentIndex]);
   }
 }
